@@ -19,10 +19,11 @@ if (str_starts_with($_SERVER['REQUEST_URI'], '/api/erp/public/v1/media/') && is_
 $fp = fopen("$dir/answers", 'c+');
 flock($fp, LOCK_EX);
 $lines = array_values(array_filter(explode("\n", stream_get_contents($fp))));
-$code = $lines === [] ? 200 : (int) array_shift($lines);
+$line = $lines === [] ? '200' : (string) array_shift($lines);
+$code = (int) $line; // «200 sandbox»: responde como el sandbox de integraciones
 ftruncate($fp, 0);
 rewind($fp);
 fwrite($fp, implode("\n", $lines));
 flock($fp, LOCK_UN);
 http_response_code($code);
-echo '{}';
+echo str_contains($line, 'sandbox') ? '{"mode":"sandbox"}' : '{}';

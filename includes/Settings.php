@@ -106,9 +106,9 @@ final class Settings
             $this->back('missing');
         }
         try {
-            $client->ping();
-            Store::log('out', 'ping', '', 'ok');
-            $this->back('ping-ok');
+            $mode = $client->ping();
+            Store::log('out', 'ping', '', 'ok', $mode === 'sandbox' ? 'sandbox' : '');
+            $this->back($mode === 'sandbox' ? 'ping-sandbox' : 'ping-ok');
         } catch (RejectedException $e) {
             Store::log('out', 'ping', '', 'rejected', (string) $e->status);
             $this->back($e->status === 404 ? 'ping-404' : ($e->status === 401 ? 'ping-401' : 'ping-rejected'), ['code' => $e->status]);
@@ -164,6 +164,7 @@ final class Settings
             'bad-url' => ['error', __('La dirección no es válida. Hay que copiar la «Dirección del webhook» del canal en NVF ERP (Integraciones › el canal › Conexión); empieza con https://.', 'nvf-erp-woocommerce')],
             'missing' => ['error', __('Falta la dirección del webhook o el secreto: hay que pegar los dos y guardar antes de probar.', 'nvf-erp-woocommerce')],
             'ping-ok' => ['success', __('Conexión correcta: NVF ERP recibió la prueba y la firma coincide.', 'nvf-erp-woocommerce')],
+            'ping-sandbox' => ['warning', __('Conectado al sandbox de NVF ERP: la firma coincide, pero es el ambiente de pruebas. Los pedidos no llegan a la empresa real; para salir a producción, pegar la dirección y el secreto del canal en NVF ERP.', 'nvf-erp-woocommerce')],
             'ping-401' => ['error', __('NVF ERP rechazó la firma. Revisar que el secreto sea el del canal (en NVF ERP, «Ver secreto») y que la hora del servidor de la tienda esté bien.', 'nvf-erp-woocommerce')],
             'ping-404' => ['error', __('NVF ERP no encuentra el canal. Revisar la dirección del webhook y que el canal esté activo.', 'nvf-erp-woocommerce')],
             'ping-rejected' => ['error', sprintf(__('NVF ERP respondió %d. Revisar la dirección del webhook.', 'nvf-erp-woocommerce'), (int) ($_GET['code'] ?? 0))],

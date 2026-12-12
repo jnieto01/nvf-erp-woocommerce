@@ -8,6 +8,7 @@ use NvfErp\StoreSdk\Exception\RejectedException;
 use NvfErp\StoreSdk\Exception\TransportException;
 use NvfErp\StoreSdk\Exception\UnavailableException;
 use NvfErp\StoreSdk\Transport\CurlTransport;
+use NvfErp\StoreSdk\Transport\ReadsResponse;
 use NvfErp\StoreSdk\Transport\StreamTransport;
 use NvfErp\StoreSdk\Transport\Transport;
 
@@ -102,13 +103,20 @@ final class Client
      * Prueba la conexión: el ERP responde 200 sin cambiar nada si la dirección, el secreto
      * y el reloj del servidor están bien. Un solo intento, con un id nuevo cada vez.
      *
+     * Devuelve Protocol::MODE_SANDBOX si respondió el sandbox de integraciones ({"mode":"sandbox"})
+     * o Protocol::MODE_ERP si respondió NVF ERP (o el transporte no guarda la respuesta).
+     *
+     * @return 'sandbox'|'erp'
+     *
      * @throws RejectedException 401 secreto o reloj, 404 canal
      * @throws UnavailableException el ERP no respondió
      */
-    public function ping(): void
+    public function ping(): string
     {
         $body = Payload::envelope(Protocol::TYPE_PING, []);
-        $this->deliver(EventId::random(), $body, 1);
+        $answer = $this->deliver(EventId::random(), $body, 1);
+        $decoded = json_decode($answer, true);
+        return is_array($decoded) && ($decoded['mode'] ?? null) === Protocol::MODE_SANDBOX ? Protocol::MODE_SANDBOX : Protocol::MODE_ERP;
     }
 
     /**
@@ -145,7 +153,8 @@ final class Client
         return Payload::envelope($type, $data);
     }
 
-    private function deliver(string $eventId, string $body, ?int $maxAttempts = null): void
+    /** @return string el cuerpo de la respuesta, si el transporte lo guarda */
+    private function deliver(string $eventId, string $body, ?int $maxAttempts = null): string
     {
         EventId::check($eventId);
         $maxAttempts ??= $this->maxAttempts;
@@ -166,7 +175,7 @@ final class Client
                 $lastStatus = $status;
                 $lastError = null;
                 if ($status >= 200 && $status < 300) {
-                    return;
+                    return $this->transport instanceof ReadsResponse ? $this->transport->lastResponseBody() : '';
                 }
                 if (!self::retryable($status)) {
                     throw new RejectedException($status, $eventId);

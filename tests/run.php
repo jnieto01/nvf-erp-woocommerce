@@ -52,7 +52,7 @@ for ($i = 0; $i < 100 && !@fsockopen('127.0.0.1', FAKE_PORT); $i++) {
     usleep(50000);
 }
 
-function fake_answers(int ...$codes): void
+function fake_answers(int|string ...$codes): void
 {
     file_put_contents(getenv('NVF_FAKE_ERP_DIR') . '/answers', implode("\n", $codes));
     @unlink(getenv('NVF_FAKE_ERP_DIR') . '/requests.jsonl');

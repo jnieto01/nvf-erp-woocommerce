@@ -107,7 +107,9 @@ function test_outbound_note_and_payment(): void
 
 function test_outbound_ping(): void
 {
-    Plugin::client()->ping();
+    same('erp', Plugin::client()->ping(), 'el ERP responde sin modo');
     $r = fake_requests()[0] ?? null;
     same('{"type":"ping","data":{}}', $r['body'] ?? null, 'prueba de conexión');
+    fake_answers('200 sandbox');
+    same('sandbox', Plugin::client()->ping(), 'el sandbox lo dice (WpTransport lee la respuesta)');
 }

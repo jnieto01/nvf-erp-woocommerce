@@ -27,6 +27,10 @@ final class Protocol
     /** Prueba de conexión: el ERP la acepta y no hace nada. */
     public const TYPE_PING = 'ping';
 
+    /** Lo que devuelve Client::ping(): quién respondió la prueba */
+    public const MODE_SANDBOX = 'sandbox';
+    public const MODE_ERP = 'erp';
+
     // ERP → tienda (además de order y message)
     public const TYPE_PRODUCT = 'product';
     public const TYPE_STOCK = 'stock';

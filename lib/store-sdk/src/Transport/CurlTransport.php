@@ -7,8 +7,15 @@ namespace NvfErp\StoreSdk\Transport;
 use NvfErp\StoreSdk\Exception\TransportException;
 
 /** POST con la extensión curl, que viene en casi todos los hostings. */
-final class CurlTransport implements Transport
+final class CurlTransport implements Transport, ReadsResponse
 {
+    private string $last = '';
+
+    public function lastResponseBody(): string
+    {
+        return $this->last;
+    }
+
     public function post(string $url, array $headers, string $body, int $timeoutSeconds): int
     {
         $lines = [];
@@ -32,12 +39,15 @@ final class CurlTransport implements Transport
             CURLOPT_CONNECTTIMEOUT => min(10, $timeoutSeconds),
             CURLOPT_TIMEOUT => $timeoutSeconds,
         ]);
-        $ok = curl_exec($ch) !== false;
+        $this->last = '';
+        $answer = curl_exec($ch);
+        $ok = $answer !== false;
         $error = curl_error($ch);
         $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
         if (!$ok || $status === 0) {
             throw new TransportException('Sin respuesta de NVF ERP: ' . $error);
         }
+        $this->last = is_string($answer) ? substr($answer, 0, 4096) : '';
         return $status;
     }
 }

@@ -7,8 +7,15 @@ namespace NvfErp\StoreSdk\Transport;
 use NvfErp\StoreSdk\Exception\TransportException;
 
 /** POST con los streams de PHP, para un servidor sin la extensión curl. */
-final class StreamTransport implements Transport
+final class StreamTransport implements Transport, ReadsResponse
 {
+    private string $last = '';
+
+    public function lastResponseBody(): string
+    {
+        return $this->last;
+    }
+
     public function post(string $url, array $headers, string $body, int $timeoutSeconds): int
     {
         $lines = [];
@@ -31,13 +38,16 @@ final class StreamTransport implements Transport
             $error = error_get_last()['message'] ?? 'sin detalle';
             throw new TransportException('Sin respuesta de NVF ERP: ' . $error);
         }
+        $this->last = '';
         $meta = stream_get_meta_data($stream);
+        $answer = stream_get_contents($stream, 4096);
         fclose($stream);
         $wrapper = $meta['wrapper_data'] ?? [];
         $statusLine = is_array($wrapper) ? ($wrapper[0] ?? '') : '';
         if (!is_string($statusLine) || preg_match('#^HTTP/\S+\s+(\d{3})#', $statusLine, $m) !== 1) {
             throw new TransportException('Respuesta de NVF ERP sin código HTTP');
         }
+        $this->last = is_string($answer) ? $answer : '';
         return (int) $m[1];
     }
 }
