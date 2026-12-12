@@ -1,0 +1,61 @@
+# WordPress + WooCommerce de prueba para el plugin: solo local, en http://localhost:4821.
+# Las contraseñas salen de dev/.env.local (lo genera `make up`, no se sube al repo).
+name: nvf-erp-woocommerce-dev
+
+x-wp-env: &wp-env
+  WORDPRESS_DB_HOST: db
+  WORDPRESS_DB_NAME: wordpress
+  WORDPRESS_DB_USER: wordpress
+  WORDPRESS_DB_PASSWORD: ${WP_DB_PASSWORD:?falta WP_DB_PASSWORD (make up la genera)}
+  WORDPRESS_CONFIG_EXTRA: |
+    define('WP_ENVIRONMENT_TYPE', 'local');
+    define('DISABLE_WP_CRON', false);
+
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: wordpress
+      MYSQL_USER: wordpress
+      MYSQL_PASSWORD: ${WP_DB_PASSWORD:?falta WP_DB_PASSWORD}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uwordpress -p$$MYSQL_PASSWORD --silent"]
+      interval: 3s
+      retries: 40
+
+  wp:
+    image: wordpress:php8.3-apache
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:4821:80"
+    environment: *wp-env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - html:/var/www/html
+      - ..:/var/www/html/wp-content/plugins/nvf-erp-woocommerce:ro
+
+  cli:
+    image: wordpress:cli-php8.3
+    profiles: ["cli"]
+    user: "33:33"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *wp-env
+      HOME: /tmp
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - html:/var/www/html
+      - ..:/var/www/html/wp-content/plugins/nvf-erp-woocommerce:ro
+
+volumes:
+  db:
+  html:
