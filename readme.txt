@@ -6,7 +6,7 @@ Tested up to: 7.2
 Requires PHP: 8.1
 WC requires at least: 8.0
 WC tested up to: 11.3
-Stable tag: 0.2.0
+Stable tag: 0.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -44,6 +44,9 @@ Por el «Id en el canal» de la publicación (el id del producto o de la variaci
 El plugin no cambia la configuración de impuestos de WooCommerce: el precio que manda el ERP se carga como precio normal.
 
 == Changelog ==
+
+= 0.3.0 =
+* Pago Móvil verificado por NVF ERP (Venezuela): el cliente informa teléfono y referencia; el pedido pasa a pagado cuando el banco lo confirma.
 
 = 0.2.0 =
 * «Probar conexión» avisa cuando la tienda está conectada al sandbox de integraciones y no a NVF ERP.

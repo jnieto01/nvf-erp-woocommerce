@@ -69,6 +69,20 @@ final class Mapper
     public static function payment(\WC_Order $o): ?array
     {
         $refunded = $o->get_status() === 'refunded';
+        $mobile = PagoMovil::reported($o);
+        if ($mobile !== null && !$refunded && !in_array($o->get_status(), ['cancelled', 'failed'], true)) {
+            // Pago Móvil: el ERP lo busca en el banco antes de darlo por pagado
+            $data = [
+                'id' => 'pm-' . $o->get_id(),
+                'orderId' => (string) $o->get_id(),
+                'status' => 'approved',
+                'currency' => $o->get_currency(),
+                'amount' => self::dec((float) $o->get_total(), wc_get_price_decimals()),
+                'at' => self::when($o->get_date_created()),
+                'mobile' => $mobile,
+            ];
+            return apply_filters('nvf_erp_wc_payment_data', $data, $o);
+        }
         if (!$refunded && !$o->is_paid()) {
             return null;
         }

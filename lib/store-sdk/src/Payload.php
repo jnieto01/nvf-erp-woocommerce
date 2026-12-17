@@ -68,6 +68,34 @@ final class Payload
         self::currency($p);
         self::amount($p, 'amount');
         self::amount($p, 'fee');
+        if (isset($p['mobile'])) {
+            self::checkMobile($p);
+        }
+    }
+
+    /**
+     * Pago Móvil (Venezuela): el teléfono desde el que pagó el cliente y la referencia del
+     * banco; el ERP lo busca en el banco antes de darlo por pagado. Nunca la clave del cliente.
+     *
+     * @param array<string, mixed> $p
+     */
+    private static function checkMobile(array $p): void
+    {
+        $m = $p['mobile'];
+        if (!is_array($m)) {
+            throw new \InvalidArgumentException('payment.mobile debe ser un objeto con phone y reference');
+        }
+        if (isset($p['currency']) && strtoupper((string) $p['currency']) !== 'VES') {
+            throw new \InvalidArgumentException('payment.mobile: el Pago Móvil se cobra en VES');
+        }
+        $phone = preg_replace('/\D/', '', is_string($m['phone'] ?? null) ? $m['phone'] : '');
+        if (strlen((string) $phone) < 10 || strlen((string) $phone) > 13) {
+            throw new \InvalidArgumentException('payment.mobile.phone: el teléfono del pagador, como "0414-123.45.67"');
+        }
+        $ref = preg_replace('/\D/', '', is_string($m['reference'] ?? null) ? $m['reference'] : '');
+        if (strlen((string) $ref) < 4 || strlen((string) $ref) > 20) {
+            throw new \InvalidArgumentException('payment.mobile.reference: la referencia del banco, de 4 a 20 dígitos');
+        }
     }
 
     /** @param array<string, mixed> $m */

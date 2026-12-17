@@ -81,7 +81,8 @@ final class Client
     }
 
     /**
-     * @param array<string, mixed> $payment id, orderId, status, currency, amount, fee, at
+     * @param array<string, mixed> $payment id, orderId, status, currency, amount, fee, at; mobile
+     *        (Pago Móvil: phone, reference) para que el ERP lo verifique en el banco
      */
     public function sendPayment(array $payment, ?string $eventId = null): string
     {

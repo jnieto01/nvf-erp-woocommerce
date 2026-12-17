@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use NvfErp\StoreSdk\Signature;
 use NvfErp\WooCommerce\Outbound;
+use NvfErp\WooCommerce\PagoMovil;
 use NvfErp\WooCommerce\Plugin;
 
 function new_order(string $note = ''): WC_Order
@@ -112,4 +113,40 @@ function test_outbound_ping(): void
     same('{"type":"ping","data":{}}', $r['body'] ?? null, 'prueba de conexión');
     fake_answers('200 sandbox');
     same('sandbox', Plugin::client()->ping(), 'el sandbox lo dice (WpTransport lee la respuesta)');
+}
+
+function test_outbound_pago_movil(): void
+{
+    $o = new_order();
+    $o->set_currency('VES');
+    $o->set_payment_method(PagoMovil::ID);
+    $o->save();
+    clear_queue();
+    same(null, PagoMovil::phone('0414'), 'teléfono corto: no');
+    same(null, PagoMovil::reference('12'), 'referencia corta: no');
+    same('123456', PagoMovil::reference('12-34 56'), 'la referencia queda en dígitos');
+    PagoMovil::hold($o, '0414-123.45.67', '123456');
+    run_queue();
+    $o = wc_get_order($o->get_id());
+    same('on-hold', $o->get_status(), 'el pedido espera al banco');
+    $p = last_sent('payment');
+    same('pm-' . $o->get_id(), $p['id'] ?? null, 'sale el pago del pedido');
+    same('VES', $p['currency'] ?? null, 'en bolívares');
+    same(['phone' => '0414-123.45.67', 'reference' => '123456'], $p['mobile'] ?? null, 'con el teléfono y la referencia, nunca una clave');
+    same('pending', last_sent('order')['payment'] ?? null, 'el pedido va pendiente');
+
+    // el ERP avisa que el banco lo confirmó
+    clear_queue();
+    same(200, push('order', ['externalId' => (string) $o->get_id(), 'number' => 'WEB-000009', 'status' => 'accepted', 'payment' => 'paid', 'at' => gmdate('c')])->get_status(), 'aviso: 200');
+    $o = wc_get_order($o->get_id());
+    check($o->is_paid(), 'el pedido queda pagado');
+    same('processing', $o->get_status(), 'y en preparación');
+    same('123456', $o->get_transaction_id(), 'con la referencia como transacción');
+    same('WEB-000009', $o->get_meta('_nvf_erp_number'), 'guarda también el número del ERP');
+    check(!queued('payment', $o->get_id()), 'lo que confirma el ERP no vuelve al ERP');
+
+    // un pedido que no es de Pago Móvil no se marca pagado por el aviso
+    $other = new_order();
+    push('order', ['externalId' => (string) $other->get_id(), 'status' => 'accepted', 'payment' => 'paid', 'at' => gmdate('c')]);
+    check(!wc_get_order($other->get_id())->is_paid(), 'otro medio: el aviso no lo paga');
 }

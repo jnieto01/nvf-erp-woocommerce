@@ -36,6 +36,7 @@ final class Plugin
             (new Outbound())->register();
             (new Inbound())->register();
             (new Catalog())->register();
+            PagoMovil::register();
             Store::register_cleanup();
         });
     }

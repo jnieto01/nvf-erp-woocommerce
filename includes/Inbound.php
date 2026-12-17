@@ -125,6 +125,12 @@ final class Inbound
         if (!empty($d['creditNotes']) && is_array($d['creditNotes'])) {
             $note .= ' ' . sprintf(__('Notas de crédito: %s.', 'nvf-erp-woocommerce'), implode(', ', array_map('strval', $d['creditNotes'])));
         }
+        // El banco confirmó el Pago Móvil que informó el cliente: el pedido queda pagado
+        if (($d['payment'] ?? '') === 'paid' && PagoMovil::reported($order) !== null && !$order->is_paid()) {
+            $order->add_order_note(__('NVF ERP: el banco confirmó el Pago Móvil.', 'nvf-erp-woocommerce'));
+            // guarda también lo anotado arriba (número, factura) y pasa a «procesando»
+            $order->payment_complete((string) $order->get_meta(PagoMovil::META_REFERENCE));
+        }
         // Lo que cambia el estado en WooCommerce: cancelado (si no se completó) y entregado
         $wc = $order->get_status();
         $to = match (true) {
